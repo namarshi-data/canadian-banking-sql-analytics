@@ -152,17 +152,17 @@ For the full beginner-to-advanced SQL topic checklist, review `docs/sql_topic_ro
 
 ## Best files to review first
 
-1. `README.md` — project story, business value, and setup.
-2. `docs/sql_topic_roadmap_beginner_to_advanced.md` — full beginner-to-advanced SQL roadmap and coverage matrix.
-3. `docs/sql_concepts_coverage.md` — recruiter-friendly proof of SQL breadth.
-4. `sql/10_analyst_case_studies.sql` — end-to-end business questions.
-5. `sql/05_business_views.sql` — reusable analytics layer.
-6. `sql/run_all.sql` — reproducible main build orchestration.
-7. `sql/04_data_quality_tests.sql` — production-style data validation.
-8. `sql/11_deduplication_examples.sql` — duplicate detection and safe cleanup patterns.
-9. `sql/12_scd_type2_customer_risk_history.sql` — SCD Type 2 history handling.
-10. `sql/run_advanced.sql` — optional advanced SQL orchestration.
-11. `reports/executive_insights.md` — example insight communication.
+1. `README.md` - project story, business value, and setup.
+2. `docs/sql_topic_roadmap_beginner_to_advanced.md` - full beginner-to-advanced SQL roadmap and coverage matrix.
+3. `docs/sql_concepts_coverage.md` - recruiter-friendly proof of SQL breadth.
+4. `sql/10_analyst_case_studies.sql` - end-to-end business questions.
+5. `sql/05_business_views.sql` - reusable analytics layer.
+6. `sql/run_all.sql` - reproducible main build orchestration.
+7. `sql/04_data_quality_tests.sql` - production-style data validation.
+8. `sql/11_deduplication_examples.sql` - duplicate detection and safe cleanup patterns.
+9. `sql/12_scd_type2_customer_risk_history.sql` - SCD Type 2 history handling.
+10. `sql/run_advanced.sql` - optional advanced SQL orchestration.
+11. `reports/executive_insights.md` - example insight communication.
 
 ---
 
