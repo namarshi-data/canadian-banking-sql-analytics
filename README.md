@@ -26,14 +26,14 @@ I built the schema, loading workflow, reporting views, case studies and validati
 
 ## Key findings
 
-> Replace each [bracket] with the result from [`reports/executive_insights.md`](reports/executive_insights.md). Because the data is synthetic, these show what the reporting layer surfaces, not facts about real banks.
+> Results from the reporting views on the synthetic data (January 2024 – December 2025). They show what the reporting layer surfaces, not facts about real banks. More detail in [`reports/executive_insights.md`](reports/executive_insights.md).
 
-1. **Branch performance:** [X of Y] branches missed their SLA target in [month]. [Branch or province] had the largest gap at [value].
-2. **Fraud operations:** [Alert category] had the highest confirmed-loss rate ([value]), while [category] produced the most false positives ([value]), the first place to tune alert rules.
-3. **Credit risk:** customers in the [segment] had a delinquency rate of [value], [n] times the portfolio average.
-4. **Service levels:** [channel / priority] breached SLA in [value] of requests, the highest of any combination.
+1. **Branch targets look miscalibrated, not 226 failing branches.** In December 2025, every one of the 226 branches missed its deposit, lending and new-account targets. Across 2024–2025, the median branch reached only 9% of its deposit target and 3% of its new-account target. A gap that uniform points to how the targets were set, so I flagged the targets for review before ranking branches. On service levels, 55 branches (24%) missed their SLA target.
+2. **Most fraud alerts are false positives.** Only 15.4% of 1,800 alerts were confirmed fraud. Velocity Spike alerts carried both the most confirmed loss ($27.2K) and the most false positives (346), so they're the first rule to tune. Known Compromise alerts had the lowest confirmation rate (9.6%).
+3. **The risk segments don't rank-order delinquency.** Customers in the "High" risk segment were no more delinquent than "Low" (5.4% vs 5.8% of payments 30+ days late), so the segmentation needs recalibration before it drives review queues. New and thin-file customers had the highest 30+ day rate, 7.5%, about 1.3 times the 5.7% average.
+4. **One in three service requests breaches SLA (32.9%).** Medium-priority Mobile App requests were worst at 36.1% (696 requests), while urgent phone requests were best at 22.6%. Urgent work gets triaged; routine digital requests wait longest.
 
-**Recommendation:** [one sentence on what a manager should act on first].
+**Recommendation:** fix the definitions before acting on the signals. Recalibrate branch targets and risk segments first, because both currently flag problems that come from how they're defined. Then tune the Velocity Spike fraud rule and add SLA monitoring for routine Mobile App requests.
 
 ---
 
@@ -70,7 +70,33 @@ Row-count reconciliation confirms the load is complete. The assertions test spec
 
 ## Data model
 
-![Star schema](docs/erd.png)
+```mermaid
+erDiagram
+    dim_institutions ||--o{ dim_branches : has
+    dim_geography ||--o{ dim_branches : locates
+    dim_geography ||--o{ dim_customers : locates
+    dim_customers ||--o{ fact_accounts : owns
+    dim_institutions ||--o{ fact_accounts : manages
+    dim_branches ||--o{ fact_accounts : opens
+    dim_products ||--o{ fact_accounts : classifies
+    fact_accounts ||--o{ bridge_account_customers : has_joint_owners
+    dim_customers ||--o{ bridge_account_customers : participates
+    fact_accounts ||--o{ fact_monthly_account_balances : reports
+    dim_date ||--o{ fact_monthly_account_balances : dates
+    fact_accounts ||--o{ fact_transactions : posts
+    dim_date ||--o{ fact_transactions : dates
+    fact_accounts ||--o{ fact_card_statements : bills
+    dim_customers ||--o{ fact_customer_risk_history : has
+    fact_accounts ||--o{ fact_loans : funds
+    fact_loans ||--o{ fact_loan_payments : receives
+    fact_transactions ||--o{ fact_fraud_alerts : triggers
+    dim_campaigns ||--o{ fact_campaign_contacts : sends
+    dim_customers ||--o{ fact_campaign_contacts : receives_when_customer_linked
+    dim_branches ||--o{ fact_branch_monthly_targets : targets
+    fact_accounts ||--o{ fact_service_requests : supports
+```
+
+Full modelling notes: [`docs/erd.md`](docs/erd.md).
 
 | Domain | Tables |
 |---|---|
@@ -148,7 +174,7 @@ docker compose exec postgres psql -U banking_admin -d canadian_banking
 
 ## Scope and limitations
 
-- The dataset is synthetic. Patterns, rankings and risk measures don't represent actual Canadian institutions or customers, and institution names are [fictional].
+- The dataset is synthetic. Institution names (RBC, TD, CIBC, BMO, BNS, NBC) are used for realism only; every balance, ranking and risk measure attached to them is generated and says nothing about the real institutions or their customers.
 - Validation covers the implemented rules; passing checks doesn't guarantee every possible data issue has been caught.
 - Risk segments, campaign revenue estimates and other derived measures depend on the definitions in the SQL.
 - Performance examples illustrate tuning methods, not production-scale benchmarks. Docker provides a reproducible local environment, not a live banking deployment.
