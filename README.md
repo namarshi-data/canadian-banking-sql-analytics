@@ -1,182 +1,162 @@
-# Canadian Big 5 Banking SQL Analytics
+# Canadian Banking SQL Analytics
 
-**PostgreSQL portfolio project using synthetic Canadian banking data to analyze customer risk, fraud alerts, branch performance, loans, cards, campaigns, service SLAs, and data quality with advanced SQL.**
+**A PostgreSQL project that turns synthetic banking data into reusable reporting for credit risk, fraud operations, branch performance and service levels, with every table reconciled to source before any number is reported.**
 
-## Recruiter Summary
+![PostgreSQL](https://img.shields.io/badge/Database-PostgreSQL-336791)
+![Docker](https://img.shields.io/badge/Run%20with-Docker-2496ED)
+![Data](https://img.shields.io/badge/Data-Synthetic-lightgrey)
+![Validation](https://img.shields.io/badge/Reconciliation-22%2F22%20passed-brightgreen)
 
-This is a recruiter-facing SQL portfolio project built with PostgreSQL, Docker, and synthetic Canadian banking data. It demonstrates beginner-to-advanced SQL through banking analytics use cases across customer risk, fraud alerts, loans, cards, branch targets, campaigns, service SLAs, and data-quality validation.
-
-The project is designed to show more than basic querying. It includes star-schema modelling, CSV loading, referential integrity, reconciliation checks, reusable business views, materialized views, stored procedures, SCD Type 2 logic, transaction control, indexing, query optimization, security roles, and deployment-ready local execution.
-
-> Dataset status: **synthetic / portfolio-safe / no real customers / no confidential bank data**.
-
----
-
-## Business scenario
-
-A Canadian banking analytics team needs a reusable SQL analytics layer to answer questions such as:
-
-- Which institutions and provinces are driving deposit balance growth?
-- Which branches are missing deposit, origination, new-account, or SLA targets?
-- Which customers show elevated credit risk based on utilization, delinquency, and credit score history?
-- Which campaigns generate the best conversion and estimated revenue?
-- Which fraud-alert categories have high confirmed-loss rates or false-positive pressure?
-- Which service channels and priorities create SLA risk?
-- Which data-quality issues could affect executive reporting?
+> All data is synthetic: 514,632 generated records across 22 CSV tables. The project contains no real customer records or confidential bank data, and its outputs are demonstrations, not findings about actual Canadian banks.
 
 ---
 
-## Dataset overview
+## At a glance
 
-| Area | Tables |
+| | |
 |---|---|
-| Customer and geography | `dim_customers`, `dim_geography`, `fact_customer_risk_history` |
+| **Business problem** | Banking reporting depends on consistent definitions and reliable data across accounts, transactions, lending and service operations. |
+| **What I built** | A star-schema warehouse in PostgreSQL, reusable reporting views, analyst case studies and automated validation, reproducible with one command. |
+| **Proof the numbers hold** | 22 of 22 tables reconcile to their source files, and 9 of 9 data-quality assertions pass on a clean build. |
+| **Why synthetic data** | Real bank data is confidential. Generating realistic data let me practise the full pipeline: loading, history tracking, reconciliation and reporting. |
+
+I built the schema, loading workflow, reporting views, case studies and validation checks. The project shows how I approach an analytics task: define the business question, establish the data relationships, validate the inputs, then produce results that can be investigated and explained.
+
+---
+
+## Key findings
+
+> Replace each [bracket] with the result from [`reports/executive_insights.md`](reports/executive_insights.md). Because the data is synthetic, these show what the reporting layer surfaces, not facts about real banks.
+
+1. **Branch performance:** [X of Y] branches missed their SLA target in [month]. [Branch or province] had the largest gap at [value].
+2. **Fraud operations:** [Alert category] had the highest confirmed-loss rate ([value]), while [category] produced the most false positives ([value]), the first place to tune alert rules.
+3. **Credit risk:** customers in the [segment] had a delinquency rate of [value], [n] times the portfolio average.
+4. **Service levels:** [channel / priority] breached SLA in [value] of requests, the highest of any combination.
+
+**Recommendation:** [one sentence on what a manager should act on first].
+
+---
+
+## Business questions and reporting outputs
+
+| Business question | Reporting output |
+|---|---|
+| How do deposit balances, interest income and fees vary across institutions and over time? | Monthly institution KPI view |
+| Which branches are below their deposit, loan-origination, new-account or service targets? | Branch target-attainment view |
+| Which customers warrant closer review based on risk segment, card utilization and delinquency? | Customer 360 view and loan delinquency analysis |
+| Where are confirmed fraud losses and false-positive pressure concentrated? | Fraud operations view |
+| How do campaigns compare on conversion and estimated return? | Campaign performance view |
+| Which channels, request types and priorities have the highest SLA breach rates? | Service SLA view |
+| Which data issues could undermine reporting reliability? | Reconciliation results and data-quality assertions |
+
+These outputs support investigation and prioritization. They are not automated lending or fraud decisions, and campaign return is an estimated proxy, not a verified financial return.
+
+---
+
+## Data quality and reconciliation
+
+| Validation | Passed | Failed |
+|---|---:|---:|
+| Table-level row-count reconciliation | 22 | 0 |
+| Data-quality assertions | 9 | 0 |
+
+The assertions cover duplicate records, orphan keys, invalid dates, numeric ranges and service-date logic.
+
+**Calendar exception:** `dim_date` is deliberately extended from 1,096 to 1,099 rows during loading, so every valid transaction date maps to the calendar. It is checked against a minimum row count; all fact tables reconcile exactly to their source files.
+
+Row-count reconciliation confirms the load is complete. The assertions test specific business rules; together they don't prove every KPI definition is correct, which is why the definitions are documented in the views.
+
+---
+
+## Data model
+
+![Star schema](docs/erd.png)
+
+| Domain | Tables |
+|---|---|
+| Customers and geography | `dim_customers`, `dim_geography`, `fact_customer_risk_history` |
 | Institutions and branches | `dim_institutions`, `dim_branches`, `fact_branch_monthly_targets` |
 | Products and accounts | `dim_products`, `fact_accounts`, `bridge_account_customers`, `fact_monthly_account_balances` |
 | Transactions and cards | `fact_transactions`, `fact_card_statements` |
 | Lending | `fact_loans`, `fact_loan_payments`, `dim_interest_rates` |
 | Campaigns and service | `dim_campaigns`, `fact_campaign_contacts`, `fact_service_requests` |
-| Fraud, tax, FX, calendar | `fact_fraud_alerts`, `dim_tax_rates`, `fact_fx_rates`, `dim_date` |
-
-**Source rows:** 514,632 across **22 CSV tables**. During load, `dim_date` is enriched from 1,096 to 1,099 rows so all valid transaction dates resolve to the conformed date dimension.
-
-## Validation status
-
-The latest clean build passed both reconciliation and assertion-style data-quality checks.
-
-| Validation area | Result |
-|---|---:|
-| Reconciled tables checked | 22 |
-| Reconciled tables passed | 22 |
-| Reconciled tables failed | 0 |
-| Data-quality assertions passed | 9 |
-| Data-quality assertions failed | 0 |
-
-`dim_date` uses a minimum row-count reconciliation rule because it is intentionally enriched during load to cover valid transaction dates outside the original seed calendar. All core facts still reconcile exactly to their generated CSV source rows.
-
----
-
-## How to run locally with Docker + PostgreSQL
-
-The project uses PostgreSQL in Docker. The default host port is `5433` to avoid conflicts with any local PostgreSQL instance already using `5432`.
-
-### 1. Start PostgreSQL
-
-```bash
-docker compose up -d
-make wait-db
-```
-
-### 2. Build the database, load CSVs, create marts, and run checks
-
-```bash
-make all
-```
-
-`make all` starts Docker and runs `sql/run_all.sql`, which builds the main warehouse, creates the reporting layer, runs analyst case studies, executes performance examples, and runs reconciliation plus assertion-style validation checks.
-
-For a completely clean rebuild from scratch:
-
-```bash
-make rebuild
-```
-
-### 3. Run only validation checks
-
-```bash
-make tests
-```
-
-### 4. Run only the analyst case studies
-
-```bash
-make cases
-```
-
-### 5. Run optional advanced SQL examples
-
-These examples are orchestrated by `sql/run_advanced.sql` and demonstrate deduplication, SCD Type 2 history handling, transaction control, recursive CTEs, pivots/unpivots, lateral joins, arrays, JSONB output, and statistical summaries. The SCD and transaction examples intentionally roll back their changes so the sample dataset remains unchanged.
-
-```bash
-make advanced
-```
-
-### 6. Connect manually
-
-```bash
-docker compose exec postgres psql -U banking_admin -d canadian_banking
-```
-
-DBeaver / pgAdmin connection details:
-
-```text
-Host: localhost
-Port: 5433
-Database: canadian_banking
-Username: banking_admin
-Password: banking_admin_password
-Schema: banking
-```
+| Fraud, tax, FX and calendar | `fact_fraud_alerts`, `dim_tax_rates`, `fact_fx_rates`, `dim_date` |
 
 ---
 
 ## SQL skills demonstrated
 
-| Level | Concepts demonstrated |
+| Area | Implementation |
 |---|---|
-| Beginner SQL | `SELECT`, `FROM`, `WHERE`, aliases, sorting, limiting, `DISTINCT`, null handling, basic functions |
-| Core analyst SQL | Joins, aggregations, `GROUP BY`, `HAVING`, `CASE WHEN`, date calculations, conditional aggregation |
-| Intermediate SQL | CTEs, subqueries, set operators, data cleaning, deduplication, reusable views, business KPI logic |
-| Advanced SQL | Window functions, `LAG`, `LEAD`, `ROW_NUMBER`, `RANK`, `NTILE`, rolling averages, percentiles, recursive CTEs, lateral joins |
-| Financial SQL | Deposit balances, interest income, fees, loan payments, delinquency, card utilization, fraud loss, campaign ROI proxy |
-| Data engineering SQL | Typed schemas, CSV loading, primary keys, foreign keys, indexes, materialized views, refresh procedures, SCD Type 2 pattern |
-| Data quality | Duplicate checks, orphan-key checks, invalid date checks, numeric-range checks, SLA/date logic checks, reconciliation assertions |
-| Performance | Composite indexes, covering indexes, materialized views, `EXPLAIN ANALYZE`, partitioning examples, sargable filter patterns |
-| Governance | Read-only roles, analyst roles, grants, revokes, synthetic-data disclaimer, data dictionary, reproducible Docker setup |
+| Business analysis | Multi-table joins, conditional aggregation, date calculations, CTEs and subqueries |
+| Comparative and time-based analysis | `ROW_NUMBER`, `RANK`, `NTILE`, `LAG`, `LEAD`, rolling averages and percentiles |
+| Data modelling | Typed schemas, primary and foreign keys, fact and dimension tables, account–customer bridge |
+| Reusable reporting | Business views, materialized views and refresh procedures |
+| Data validation | Reconciliation assertions, duplicate detection, orphan-key and range checks |
+| Performance investigation | Composite and covering indexes, `EXPLAIN ANALYZE`, sargable filters, partitioning examples |
+| Access control | Read-only and analyst roles, grants and revokes |
+| Optional advanced examples | SCD Type 2 history, transaction control, recursive CTEs, lateral joins, pivots, arrays and JSONB |
 
-For the full beginner-to-advanced SQL topic checklist, review `docs/sql_topic_roadmap_beginner_to_advanced.md`.
-
----
-
-## Featured business outputs
-
-- Monthly institution KPI view for deposit balance, interest income, fees, and product-family mix.
-- Branch target-attainment view comparing actual balances, originations, new accounts, and SLA performance against monthly targets.
-- Customer 360 view combining accounts, balances, products, current risk segment, card utilization, and service volume.
-- Loan delinquency analytics with customer risk and branch/province context.
-- Fraud operations view measuring confirmed fraud, estimated loss, false-positive pressure, severity mix, and resolution status.
-- Campaign performance view measuring opens, clicks, conversions, estimated revenue, budget allocation, and ROI proxy.
-- Service SLA view measuring breach rates by request type, priority, channel, branch, and institution.
+Full coverage: [`sql_concepts_coverage.md`](docs/sql_concepts_coverage.md) and the [SQL topic roadmap](docs/sql_topic_roadmap_beginner_to_advanced.md).
 
 ---
 
-## Best files to review first
+## Where to start reviewing
 
-1. `README.md` - project story, business value, and setup.
-2. `docs/sql_topic_roadmap_beginner_to_advanced.md` - full beginner-to-advanced SQL roadmap and coverage matrix.
-3. `docs/sql_concepts_coverage.md` - recruiter-friendly proof of SQL breadth.
-4. `sql/10_analyst_case_studies.sql` - end-to-end business questions.
-5. `sql/05_business_views.sql` - reusable analytics layer.
-6. `sql/run_all.sql` - reproducible main build orchestration.
-7. `sql/04_data_quality_tests.sql` - production-style data validation.
-8. `sql/11_deduplication_examples.sql` - duplicate detection and safe cleanup patterns.
-9. `sql/12_scd_type2_customer_risk_history.sql` - SCD Type 2 history handling.
-10. `sql/run_advanced.sql` - optional advanced SQL orchestration.
-11. `reports/executive_insights.md` - example insight communication.
+| File | What to look for |
+|---|---|
+| [`10_analyst_case_studies.sql`](sql/10_analyst_case_studies.sql) | Business questions translated into SQL analysis |
+| [`05_business_views.sql`](sql/05_business_views.sql) | Reusable KPI definitions and reporting logic |
+| [`04_data_quality_tests.sql`](sql/04_data_quality_tests.sql) | Validation rules and checks |
+| [`executive_insights.md`](reports/executive_insights.md) | Findings written for a business audience |
+| [`run_all.sql`](sql/run_all.sql) | Main build sequence |
+| [`12_scd_type2_customer_risk_history.sql`](sql/12_scd_type2_customer_risk_history.sql) | Tracking how a customer's risk changes over time |
 
 ---
 
-## Portfolio positioning
+## Run locally
 
-This repository is suitable for applications to roles such as:
+Prerequisites: Docker with Docker Compose, and `make`. From the repository root:
 
-- Data Analyst
-- BI Analyst
-- Financial Data Analyst
-- Risk Analyst
-- Reporting Analyst
-- Operations Analyst
-- Banking Analyst
-- Analytics Engineer Intern / Junior Analytics Engineer
+```bash
+docker compose up -d     # start PostgreSQL
+make wait-db             # wait until it accepts connections
+make all                 # build, load CSVs, create views, run case studies and checks
+```
 
-The project is built to show that I can work with realistic financial data, write maintainable SQL, document business logic, validate data quality, and communicate insights in a way that business stakeholders can understand.
+| Command | Purpose |
+|---|---|
+| `make tests` | Run reconciliation and data-quality checks |
+| `make cases` | Run analyst case studies |
+| `make advanced` | Run optional advanced SQL examples (SCD Type 2 and transaction examples roll back their changes) |
+| `make rebuild` | Rebuild the database from scratch. Check the target first if you have local changes to keep |
+
+PostgreSQL runs on host port `5433` to avoid clashing with a local install on `5432`.
+
+```text
+Host: localhost   Port: 5433   Database: canadian_banking   Schema: banking
+User: banking_admin   Password: banking_admin_password
+```
+
+These are local development credentials for this demo only. To connect through the container:
+
+```bash
+docker compose exec postgres psql -U banking_admin -d canadian_banking
+```
+
+---
+
+## Scope and limitations
+
+- The dataset is synthetic. Patterns, rankings and risk measures don't represent actual Canadian institutions or customers, and institution names are [fictional].
+- Validation covers the implemented rules; passing checks doesn't guarantee every possible data issue has been caught.
+- Risk segments, campaign revenue estimates and other derived measures depend on the definitions in the SQL.
+- Performance examples illustrate tuning methods, not production-scale benchmarks. Docker provides a reproducible local environment, not a live banking deployment.
+
+---
+
+## About the author
+
+**Namarshi Palit**, Data Analyst in Toronto, focused on banking analytics, BI reporting, data quality and reconciliation.
+
+[GitHub](https://github.com/namarshi-data) · [LinkedIn](https://www.linkedin.com/in/namarshi-palit-1a9534186) · namarshi.palit.official@gmail.com
