@@ -26,11 +26,7 @@ I built the schema, loading workflow, reporting views, case studies and validati
 
 ## Key findings
 
-<<<<<<< HEAD
 > Results from the reporting views on the synthetic data (2023–2025; branch targets cover 2024–2025). They show what the reporting layer surfaces, not facts about real banks. More detail in [`reports/executive_insights.md`](reports/executive_insights.md).
-=======
-> Results from the reporting views on the synthetic data (January 2024 – December 2025). They show what the reporting layer surfaces, not facts about real banks. More detail in [`reports/executive_insights.md`](reports/executive_insights.md).
->>>>>>> 0faf180646ffc285ad915a070498eebc2776c645
 
 1. **Branch targets look miscalibrated, not 226 failing branches.** In December 2025, every one of the 226 branches missed its deposit, lending and new-account targets. Across 2024–2025, the median branch reached only 9% of its deposit target and 3% of its new-account target. A gap that uniform points to how the targets were set, so I flagged the targets for review before ranking branches. On service levels, 55 branches (24%) missed their SLA target.
 2. **Most fraud alerts are false positives.** Only 15.4% of 1,800 alerts were confirmed fraud. Velocity Spike alerts carried both the most confirmed loss ($27.2K) and the most false positives (346), so they're the first rule to tune. Known Compromise alerts had the lowest confirmation rate (9.6%).
@@ -66,11 +62,7 @@ These outputs support investigation and prioritization. They are not automated l
 
 The assertions cover duplicate records, orphan keys, invalid dates, numeric ranges and service-date logic.
 
-<<<<<<< HEAD
 **Calendar exception:** three transactions are dated outside the 2023–2025 calendar (November 2021, March 2022 and January 2026). The load keeps them and extends `dim_date` from 1,096 to 1,099 rows so every transaction maps to a date, and a data-quality check flags all three for review with the source system. `dim_date` is checked against a minimum row count; every other table reconciles exactly to its source file.
-=======
-**Calendar exception:** `dim_date` is deliberately extended from 1,096 to 1,099 rows during loading, so every valid transaction date maps to the calendar. It is checked against a minimum row count; all fact tables reconcile exactly to their source files.
->>>>>>> 0faf180646ffc285ad915a070498eebc2776c645
 
 Row-count reconciliation confirms the load is complete. The assertions test specific business rules; together they don't prove every KPI definition is correct, which is why the definitions are documented in the views.
 
@@ -128,17 +120,10 @@ Full modelling notes: [`docs/erd.md`](docs/erd.md).
 | Reusable reporting | Business views, materialized views and refresh procedures |
 | Data validation | Reconciliation assertions, duplicate detection, orphan-key and range checks |
 | Performance investigation | Composite and covering indexes, `EXPLAIN ANALYZE`, sargable filters, partitioning examples |
-<<<<<<< HEAD
 | Access control | Read-only and analyst roles with schema, table and function grants |
 | Optional advanced examples | SCD Type 2 history, transaction control, recursive CTEs, lateral joins, pivots, arrays and JSONB |
 
 Full coverage: [`sql_concepts_coverage.md`](docs/sql_concepts_coverage.md).
-=======
-| Access control | Read-only and analyst roles, grants and revokes |
-| Optional advanced examples | SCD Type 2 history, transaction control, recursive CTEs, lateral joins, pivots, arrays and JSONB |
-
-Full coverage: [`sql_concepts_coverage.md`](docs/sql_concepts_coverage.md) and the [SQL topic roadmap](docs/sql_topic_roadmap_beginner_to_advanced.md).
->>>>>>> 0faf180646ffc285ad915a070498eebc2776c645
 
 ---
 
