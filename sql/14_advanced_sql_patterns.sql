@@ -4,8 +4,7 @@ SET search_path TO banking, mart, audit, public;
 
 -- Purpose
 -- -------
--- These optional examples show advanced patterns that are useful in interviews and
--- production analytics work. They are read-only and can be run after the main build.
+-- These optional examples show advanced patterns used in production analytics work. They are read-only and can be run after the main build.
 
 -- 1. Recursive CTE: build a compact date spine for analysis.
 WITH RECURSIVE date_spine(calendar_date) AS (

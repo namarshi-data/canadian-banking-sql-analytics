@@ -41,6 +41,15 @@ WITH checks AS (
 
     UNION ALL
     SELECT
+        'transactions_outside_reporting_period',
+        'Review',
+        'Transactions dated outside the 2023-2025 reporting calendar are kept and dim_date is extended for them, but each should be confirmed with the source system.',
+        COUNT(*)
+    FROM banking.fact_transactions
+    WHERE transaction_date < DATE '2023-01-01' OR transaction_date > DATE '2025-12-31'
+
+    UNION ALL
+    SELECT
         'balances_missing_date_key',
         'Critical',
         'Every monthly balance date_key should resolve to dim_date for period-end reporting.',

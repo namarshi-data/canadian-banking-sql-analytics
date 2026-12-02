@@ -34,5 +34,5 @@
 \echo '============================================================'
 \echo 'These examples showcase deduplication, SCD Type 2 logic,'
 \echo 'transactions, advanced joins, advanced analytics patterns,'
-\echo 'and portfolio-ready SQL problem solving.'
+\echo 'and other reusable SQL problem-solving patterns.'
 \echo '============================================================'

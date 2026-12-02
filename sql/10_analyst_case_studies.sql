@@ -200,32 +200,51 @@ JOIN banking.dim_customers c ON c.customer_id = f.customer_id
 GROUP BY c.customer_segment
 ORDER BY customers DESC;
 
--- Case 11: Cohort analysis: account retention by signup year and months since first account.
-WITH first_account AS (
-    SELECT customer_id, MIN(open_date) AS first_open_date
-    FROM banking.fact_accounts
-    GROUP BY customer_id
-), monthly_activity AS (
-    SELECT DISTINCT
-        b.customer_id,
-        DATE_TRUNC('month', fa.first_open_date)::date AS cohort_month,
-        DATE_TRUNC('month', b.month_end_date)::date AS activity_month,
-        ((EXTRACT(YEAR FROM b.month_end_date) - EXTRACT(YEAR FROM fa.first_open_date)) * 12
-          + (EXTRACT(MONTH FROM b.month_end_date) - EXTRACT(MONTH FROM fa.first_open_date)))::integer AS months_since_first_account
-    FROM banking.fact_monthly_account_balances b
-    JOIN first_account fa ON fa.customer_id = b.customer_id
-    WHERE b.month_end_date >= fa.first_open_date
+-- Case 11: Cohort retention by first-account year and months since first account.
+-- Retention at 0, 3, 6, 12 and 24 months. Only customers whose first account opened
+-- inside the balance history are included, and each milestone counts only customers
+-- who have had time to reach it, so recent cohorts are not understated.
+WITH bounds AS (
+    SELECT
+        DATE_TRUNC('month', MIN(month_end_date))::date AS first_month,
+        DATE_TRUNC('month', MAX(month_end_date))::date AS last_month
+    FROM banking.fact_monthly_account_balances
+), first_account AS (
+    SELECT
+        a.customer_id,
+        DATE_TRUNC('month', MIN(a.open_date))::date AS cohort_month
+    FROM banking.fact_accounts a
+    GROUP BY a.customer_id
+    HAVING DATE_TRUNC('month', MIN(a.open_date)) >= (SELECT first_month FROM bounds)
+), milestones AS (
+    SELECT * FROM (VALUES (0), (3), (6), (12), (24)) AS m(months_since_first_account)
+), eligible AS (
+    SELECT
+        fa.customer_id,
+        EXTRACT(YEAR FROM fa.cohort_month)::integer AS cohort_year,
+        m.months_since_first_account,
+        (fa.cohort_month + m.months_since_first_account * INTERVAL '1 month')::date AS milestone_month
+    FROM first_account fa
+    CROSS JOIN milestones m
+    WHERE fa.cohort_month + m.months_since_first_account * INTERVAL '1 month' <= (SELECT last_month FROM bounds)
+), activity AS (
+    SELECT DISTINCT customer_id, DATE_TRUNC('month', month_end_date)::date AS activity_month
+    FROM banking.fact_monthly_account_balances
 )
 SELECT
-    cohort_month,
-    months_since_first_account,
-    COUNT(DISTINCT customer_id) AS active_customers
-FROM monthly_activity
-WHERE months_since_first_account BETWEEN 0 AND 24
-GROUP BY cohort_month, months_since_first_account
-ORDER BY cohort_month, months_since_first_account;
+    e.cohort_year,
+    e.months_since_first_account,
+    COUNT(*) AS eligible_customers,
+    COUNT(act.customer_id) AS active_customers,
+    ROUND(COUNT(act.customer_id)::numeric / NULLIF(COUNT(*), 0), 4) AS retention_rate
+FROM eligible e
+LEFT JOIN activity act
+       ON act.customer_id = e.customer_id
+      AND act.activity_month = e.milestone_month
+GROUP BY e.cohort_year, e.months_since_first_account
+ORDER BY e.cohort_year, e.months_since_first_account;
 
--- Case 12: Top customers by balance contribution using Pareto logic.
+-- Case 12: Balance concentration (Pareto): how many customers hold 80% of balances.
 WITH latest AS (
     SELECT MAX(month_end_date) AS month_end_date FROM banking.fact_monthly_account_balances
 ), customer_balances AS (
@@ -239,21 +258,20 @@ WITH latest AS (
     SELECT
         customer_id,
         total_balance,
-        SUM(total_balance) OVER (ORDER BY total_balance DESC) AS running_balance,
-        SUM(total_balance) OVER () AS portfolio_balance,
-        ROW_NUMBER() OVER (ORDER BY total_balance DESC) AS balance_rank
+        SUM(total_balance) OVER (ORDER BY total_balance DESC, customer_id) AS running_balance,
+        SUM(total_balance) OVER () AS portfolio_balance
     FROM customer_balances
 )
 SELECT
-    customer_id,
-    total_balance,
-    balance_rank,
-    ROUND(running_balance / NULLIF(portfolio_balance, 0), 4) AS cumulative_balance_share
-FROM ranked
-WHERE running_balance / NULLIF(portfolio_balance, 0) <= 0.80
-ORDER BY balance_rank;
+    COUNT(*) FILTER (WHERE running_balance / NULLIF(portfolio_balance, 0) <= 0.80) AS customers_holding_80pct,
+    COUNT(*) AS customers_with_balances,
+    ROUND(COUNT(*) FILTER (WHERE running_balance / NULLIF(portfolio_balance, 0) <= 0.80)::numeric
+          / NULLIF(COUNT(*), 0), 4) AS share_of_customers
+FROM ranked;
 
 -- Case 13: Balance volatility using rolling windows.
+-- Rolling metrics are calculated over every month; the output shows the 50 customers
+-- with the most volatile balances in the latest month.
 WITH monthly AS (
     SELECT
         customer_id,
@@ -268,18 +286,29 @@ WITH monthly AS (
         total_balance,
         total_balance - LAG(total_balance) OVER (PARTITION BY customer_id ORDER BY month_end_date) AS balance_change
     FROM monthly
+), rolling AS (
+    SELECT
+        customer_id,
+        month_end_date,
+        total_balance,
+        balance_change,
+        AVG(total_balance) OVER (PARTITION BY customer_id ORDER BY month_end_date ROWS BETWEEN 2 PRECEDING AND CURRENT ROW) AS rolling_3_month_avg_balance,
+        STDDEV_SAMP(balance_change) OVER (PARTITION BY customer_id ORDER BY month_end_date ROWS BETWEEN 5 PRECEDING AND CURRENT ROW) AS rolling_6_month_balance_change_stddev
+    FROM with_change
 )
 SELECT
     customer_id,
     month_end_date,
     total_balance,
     balance_change,
-    AVG(total_balance) OVER (PARTITION BY customer_id ORDER BY month_end_date ROWS BETWEEN 2 PRECEDING AND CURRENT ROW) AS rolling_3_month_avg_balance,
-    STDDEV_SAMP(balance_change) OVER (PARTITION BY customer_id ORDER BY month_end_date ROWS BETWEEN 5 PRECEDING AND CURRENT ROW) AS rolling_6_month_balance_change_stddev
-FROM with_change
-ORDER BY customer_id, month_end_date;
+    ROUND(rolling_3_month_avg_balance, 2) AS rolling_3_month_avg_balance,
+    ROUND(rolling_6_month_balance_change_stddev, 2) AS rolling_6_month_balance_change_stddev
+FROM rolling
+WHERE month_end_date = (SELECT MAX(month_end_date) FROM monthly)
+ORDER BY rolling_6_month_balance_change_stddev DESC NULLS LAST
+LIMIT 50;
 
--- Case 14: Customer balance tiers using NTILE.
+-- Case 14: Customer balance tiers using NTILE, summarized by decile.
 WITH latest AS (
     SELECT MAX(month_end_date) AS month_end_date FROM banking.fact_monthly_account_balances
 ), customer_balance AS (
@@ -289,13 +318,23 @@ WITH latest AS (
     FROM banking.fact_monthly_account_balances b
     JOIN latest l ON l.month_end_date = b.month_end_date
     GROUP BY b.customer_id
+), tiered AS (
+    SELECT
+        customer_id,
+        total_balance,
+        NTILE(10) OVER (ORDER BY total_balance DESC) AS balance_decile
+    FROM customer_balance
 )
 SELECT
-    customer_id,
-    total_balance,
-    NTILE(10) OVER (ORDER BY total_balance DESC) AS balance_decile
-FROM customer_balance
-ORDER BY balance_decile, total_balance DESC;
+    balance_decile,
+    COUNT(*) AS customers,
+    MIN(total_balance) AS min_balance,
+    MAX(total_balance) AS max_balance,
+    SUM(total_balance) AS decile_balance,
+    ROUND(SUM(total_balance) / NULLIF(SUM(SUM(total_balance)) OVER (), 0), 4) AS share_of_total_balance
+FROM tiered
+GROUP BY balance_decile
+ORDER BY balance_decile;
 
 -- Case 15: Data-quality scorecard for executive reporting readiness.
 WITH dq AS (

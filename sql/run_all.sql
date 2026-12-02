@@ -10,7 +10,7 @@
 \echo 'executes reconciliation plus assertion-style quality checks.'
 \echo 'Advanced/demo-only SQL examples are intentionally separated'
 \echo 'into /sql/run_advanced.sql so the main build stays clean,'
-\echo 'repeatable, and recruiter-friendly.'
+\echo 'repeatable, and easy to review.'
 \echo ''
 
 \echo 'Step 00 - Setup database schemas and environment'
@@ -74,5 +74,5 @@
 \echo 'Run them with:'
 \echo '  make advanced'
 \echo 'or manually inside psql with:'
-\echo '  \i /sql/run_advanced.sql'
+\echo '  \\i /sql/run_advanced.sql'
 \echo '============================================================'
