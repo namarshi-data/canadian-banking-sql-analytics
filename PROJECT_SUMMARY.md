@@ -16,7 +16,7 @@ A PostgreSQL analytics warehouse built on synthetic data modelled on Canada's si
 
 - Reconciliation: 22 passed, 0 failed. `dim_date` is checked against a minimum row count because the load adds three dates for out-of-period transactions; every other table reconciles exactly.
 - Assertions: 9 passed, 0 failed.
-- Review items reported by `sql/04_data_quality_tests.sql`: high card utilization, payments more than 30 days late, missing postal codes, missing credit scores, prospect campaign contacts and three out-of-period transactions.
+- Review items reported by `sql/04_data_quality_tests.sql`: high card utilization, payments more than 30 days late, missing postal codes, missing credit scores, prospect campaign contacts, three out-of-period transactions, 180 fraud alerts closed as confirmed fraud with fraud flag = 0, and 132 flag-positive fraud alerts that aren't closed yet.
 
 ## Optional advanced examples
 

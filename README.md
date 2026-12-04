@@ -26,9 +26,9 @@ I built the schema, loading workflow, reporting views, case studies and validati
 
 ## Key findings
 
-> Results from the reporting views on the synthetic data (2023–2025; branch targets cover 2024–2025). They show what the reporting layer surfaces, not facts about real banks. More detail in [`reports/executive_insights.md`](reports/executive_insights.md).
+> Results from the reporting views on the synthetic data (2023-2025; branch targets cover 2024-2025). They show what the reporting layer surfaces, not facts about real banks. More detail in [`reports/executive_insights.md`](reports/executive_insights.md).
 
-1. **Branch targets look miscalibrated, not 226 failing branches.** In December 2025, every one of the 226 branches missed its deposit, lending and new-account targets. Across 2024–2025, the median branch reached only 9% of its deposit target and 3% of its new-account target. A gap that uniform points to how the targets were set, so I flagged the targets for review before ranking branches. On service levels, 55 branches (24%) missed their SLA target.
+1. **Branch targets look miscalibrated, not 226 failing branches.** In December 2025, every one of the 226 branches missed its deposit, lending and new-account targets. Across 2024-2025, the median branch reached only 9% of its deposit target and 3% of its new-account target. A gap that uniform points to how the targets were set, so I flagged the targets for review before ranking branches. On service levels, 55 branches (24%) missed their SLA target.
 2. **The two fraud outcome fields disagree, so rule tuning has to wait.** 277 of 1,800 alerts (15.4%) carry the fraud flag, but 325 (18.1%) are closed as confirmed fraud. 180 alerts are closed as confirmed fraud with the flag set to 0, and only 859 are explicitly closed as false positives. The fields even rank alert types differently: Velocity Spike leads by flag (73 alerts, $27.2K estimated loss), Card Not Present by status (89). I kept the source values and report the 180 as a consistency exception.
 3. **The risk segments don't rank-order delinquency.** Customers in the "High" risk segment were no more delinquent than "Low" (5.4% vs 5.8% of payments 30+ days late), so the segmentation needs recalibration before it drives review queues. New and thin-file customers had the highest 30+ day rate, 7.5%, about 1.3 times the 5.7% average.
 4. **One in three service requests breaches SLA (32.9%).** Medium-priority Mobile App requests were worst at 36.1% (696 requests), while urgent phone requests were best at 22.6%. Urgent work gets triaged; routine digital requests wait longest.
@@ -72,31 +72,9 @@ Row-count reconciliation confirms the load is complete. The assertions test spec
 
 ## Data model
 
-```mermaid
-erDiagram
-    dim_institutions ||--o{ dim_branches : has
-    dim_geography ||--o{ dim_branches : locates
-    dim_geography ||--o{ dim_customers : locates
-    dim_customers ||--o{ fact_accounts : owns
-    dim_institutions ||--o{ fact_accounts : manages
-    dim_branches ||--o{ fact_accounts : opens
-    dim_products ||--o{ fact_accounts : classifies
-    fact_accounts ||--o{ bridge_account_customers : has_joint_owners
-    dim_customers ||--o{ bridge_account_customers : participates
-    fact_accounts ||--o{ fact_monthly_account_balances : reports
-    dim_date ||--o{ fact_monthly_account_balances : dates
-    fact_accounts ||--o{ fact_transactions : posts
-    dim_date ||--o{ fact_transactions : dates
-    fact_accounts ||--o{ fact_card_statements : bills
-    dim_customers ||--o{ fact_customer_risk_history : has
-    fact_accounts ||--o{ fact_loans : funds
-    fact_loans ||--o{ fact_loan_payments : receives
-    fact_transactions ||--o{ fact_fraud_alerts : triggers
-    dim_campaigns ||--o{ fact_campaign_contacts : sends
-    dim_customers ||--o{ fact_campaign_contacts : receives_when_customer_linked
-    dim_branches ||--o{ fact_branch_monthly_targets : targets
-    fact_accounts ||--o{ fact_service_requests : supports
-```
+<a href="docs/images/data_model.png"><img src="docs/images/data_model.png" alt="Physical data model: 22 tables linked by 30 foreign keys, with row counts and table grain"></a>
+
+Every line in the diagram is a foreign key declared in [`sql/03_constraints_indexes.sql`](sql/03_constraints_indexes.sql), 30 in total.
 
 Full modelling notes: [`docs/erd.md`](docs/erd.md).
 
