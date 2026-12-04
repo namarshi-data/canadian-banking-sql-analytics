@@ -1,11 +1,9 @@
-# When Fraud Reports Disagree: Reconciling Conflicting Outcomes
+<a href="case_study.pdf"><img src="images/case_study_page.png" alt="When Fraud Reports Disagree: Reconciling Conflicting Outcomes. 180 of 325 alerts closed as confirmed fraud (55%) carried a fraud flag of 0. Portfolio case study using synthetic banking data." width="100%"></a>
 
-*Portfolio case study using synthetic banking data*  
-Namarshi Palit · Data Analyst · December 2026
+[Open the PDF](case_study.pdf) · [Back to the project](../README.md)
 
-> **180** of 325 alerts closed as confirmed fraud (55%) carried a fraud flag of 0
-
-[Download the one-page PDF](case_study.pdf) · [Back to the project](../README.md)
+<details>
+<summary><b>Text version</b></summary>
 
 ## Business problem
 
@@ -21,12 +19,14 @@ All 22 tables reconcile to source and the 9 existing assertions pass. Separate c
 
 ## What I found
 
-<img src="images/case_study_chart.png" width="620" alt="Bar chart of 1,800 fraud alerts by resolution status, split by fraud flag. Of 325 alerts closed as confirmed fraud, 145 have the flag and 180 do not." />
+<img src="images/case_study_chart.png" width="880" alt="Bar chart of 1,800 fraud alerts by resolution status, split by fraud flag. Of 325 alerts closed as confirmed fraud, 145 have the flag and 180 do not." />
 
 - 277 alerts (15.4%) carried a positive fraud flag, but 325 (18.1%) had a closed-confirmed-fraud status.
-- Only 859 of the 1,523 unflagged alerts were closed as false positives; 484 had non-closed statuses.
-- 132 flag-positive alerts had non-closed statuses (Customer Contacted or Account Frozen); these need monitoring, not automatic reclassification.
 - By fraud flag, Velocity Spike ranked highest (73 alerts); by status, Card Not Present did (89).
+
+## Decision supported & expected benefit
+
+Fraud operations can see how conflicting outcome definitions change reported counts and alert-type rankings. Reconciling the 180 exceptions before rule tuning would reduce the risk of decisions based on inconsistent labels. Finance and data owners can also investigate whether the associated zero estimated losses are valid.
 
 ## Recommended action
 
@@ -36,10 +36,8 @@ Maintain a consistency check for the 180 conflicting records and a separate moni
 
 **How I’d measure it:** track unresolved conflicts, their age and whether they recur after correction.
 
-## Business value demonstrated
-
-The analysis exposed a reporting assumption that could misdirect fraud-rule review. It demonstrates SQL investigation, metric definition and exception management, not a measured reduction in fraud losses.
-
 ## Limitations
 
 The data is synthetic, so the 180 conflicts demonstrate the method, not a real bank’s error rate. Deciding which field is authoritative requires the data owner.
+
+</details>
