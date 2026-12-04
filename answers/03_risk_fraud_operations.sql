@@ -6,16 +6,17 @@ FROM mart.mv_high_risk_customer_snapshot
 ORDER BY max_card_days_past_due DESC, max_card_utilization DESC, latest_total_balance DESC
 LIMIT 100;
 
--- Fraud confirmed-rate by severity.
+-- Fraud-flag rate by severity, with the status-based count alongside it.
 SELECT
     severity,
     SUM(alert_count) AS alert_count,
-    SUM(confirmed_fraud_count) AS confirmed_fraud_count,
-    ROUND(SUM(confirmed_fraud_count)::numeric / NULLIF(SUM(alert_count), 0), 4) AS confirmed_rate,
+    SUM(fraud_flag_count) AS fraud_flag_count,
+    ROUND(SUM(fraud_flag_count)::numeric / NULLIF(SUM(alert_count), 0), 4) AS fraud_flag_rate,
+    SUM(closed_confirmed_status_count) AS closed_confirmed_status_count,
     SUM(estimated_loss_amount) AS estimated_loss_amount
 FROM mart.v_fraud_operations
 GROUP BY severity
-ORDER BY confirmed_rate DESC, estimated_loss_amount DESC;
+ORDER BY fraud_flag_rate DESC, estimated_loss_amount DESC;
 
 -- SLA breach hotspots.
 SELECT

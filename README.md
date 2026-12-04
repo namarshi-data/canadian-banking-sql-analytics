@@ -29,11 +29,11 @@ I built the schema, loading workflow, reporting views, case studies and validati
 > Results from the reporting views on the synthetic data (2023–2025; branch targets cover 2024–2025). They show what the reporting layer surfaces, not facts about real banks. More detail in [`reports/executive_insights.md`](reports/executive_insights.md).
 
 1. **Branch targets look miscalibrated, not 226 failing branches.** In December 2025, every one of the 226 branches missed its deposit, lending and new-account targets. Across 2024–2025, the median branch reached only 9% of its deposit target and 3% of its new-account target. A gap that uniform points to how the targets were set, so I flagged the targets for review before ranking branches. On service levels, 55 branches (24%) missed their SLA target.
-2. **Most fraud alerts are false positives.** Only 15.4% of 1,800 alerts were confirmed fraud. Velocity Spike alerts carried both the most confirmed loss ($27.2K) and the most false positives (346), so they're the first rule to tune. Known Compromise alerts had the lowest confirmation rate (9.6%).
+2. **The two fraud outcome fields disagree, so rule tuning has to wait.** 277 of 1,800 alerts (15.4%) carry the fraud flag, but 325 (18.1%) are closed as confirmed fraud. 180 alerts are closed as confirmed fraud with the flag set to 0, and only 859 are explicitly closed as false positives. The fields even rank alert types differently: Velocity Spike leads by flag (73 alerts, $27.2K estimated loss), Card Not Present by status (89). I kept the source values and report the 180 as a consistency exception.
 3. **The risk segments don't rank-order delinquency.** Customers in the "High" risk segment were no more delinquent than "Low" (5.4% vs 5.8% of payments 30+ days late), so the segmentation needs recalibration before it drives review queues. New and thin-file customers had the highest 30+ day rate, 7.5%, about 1.3 times the 5.7% average.
 4. **One in three service requests breaches SLA (32.9%).** Medium-priority Mobile App requests were worst at 36.1% (696 requests), while urgent phone requests were best at 22.6%. Urgent work gets triaged; routine digital requests wait longest.
 
-**Recommendation:** fix the definitions before acting on the signals. Recalibrate branch targets and risk segments first, because both currently flag problems that come from how they're defined. Then tune the Velocity Spike fraud rule and add SLA monitoring for routine Mobile App requests.
+**Recommendation:** fix the definitions before acting on the signals. Recalibrate branch targets and risk segments first, because both currently flag problems that come from how they're defined. Then reconcile the fraud flag with resolution status before tuning alert rules, and add SLA monitoring for routine Mobile App requests.
 
 ---
 
@@ -44,7 +44,7 @@ I built the schema, loading workflow, reporting views, case studies and validati
 | How do deposit balances, interest income and fees vary across institutions and over time? | Monthly institution KPI view |
 | Which branches are below their deposit, loan-origination, new-account or service targets? | Branch target-attainment view |
 | Which customers warrant closer review based on risk segment, card utilization and delinquency? | Customer 360 view and loan delinquency analysis |
-| Where are confirmed fraud losses and false-positive pressure concentrated? | Fraud operations view |
+| Where are flagged fraud losses concentrated, and do the fraud flag and resolution status agree? | Fraud operations view and fraud consistency checks |
 | How do campaigns compare on conversion and estimated return? | Campaign performance view |
 | Which channels, request types and priorities have the highest SLA breach rates? | Service SLA view |
 | Which data issues could undermine reporting reliability? | Reconciliation results and data-quality assertions |
@@ -63,6 +63,8 @@ These outputs support investigation and prioritization. They are not automated l
 The assertions cover duplicate records, orphan keys, invalid dates, numeric ranges and service-date logic.
 
 **Calendar exception:** three transactions are dated outside the 2023–2025 calendar (November 2021, March 2022 and January 2026). The load keeps them and extends `dim_date` from 1,096 to 1,099 rows so every transaction maps to a date, and a data-quality check flags all three for review with the source system. `dim_date` is checked against a minimum row count; every other table reconciles exactly to its source file.
+
+**Fraud status exception:** 180 alerts are closed as confirmed fraud but carry `confirmed_fraud_flag = FALSE` and $0 estimated loss. The source values are kept, the fraud view reports flag-based and status-based counts side by side, and a Review check lists the 180 for reconciliation. A Monitor check tracks 132 flag-positive alerts still in Customer Contacted or Account Frozen status, which may be confirmed fraud awaiting closure.
 
 Row-count reconciliation confirms the load is complete. The assertions test specific business rules; together they don't prove every KPI definition is correct, which is why the definitions are documented in the views.
 

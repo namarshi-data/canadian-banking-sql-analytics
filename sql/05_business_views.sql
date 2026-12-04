@@ -257,6 +257,8 @@ JOIN banking.dim_institutions i ON i.institution_id = cs.institution_id
 JOIN banking.dim_branches br ON br.branch_id = cs.branch_id
 LEFT JOIN banking.fact_customer_risk_history rh ON rh.customer_id = cs.customer_id AND rh.is_current = TRUE;
 
+-- Dropped first because its column names changed; CREATE OR REPLACE VIEW cannot rename columns.
+DROP VIEW IF EXISTS mart.v_fraud_operations;
 CREATE OR REPLACE VIEW mart.v_fraud_operations AS
 SELECT
     DATE_TRUNC('month', fa.alert_date)::date AS alert_month,
@@ -266,9 +268,15 @@ SELECT
     fa.severity,
     fa.resolution_status,
     COUNT(*) AS alert_count,
-    COUNT(*) FILTER (WHERE fa.confirmed_fraud_flag) AS confirmed_fraud_count,
-    COUNT(*) FILTER (WHERE NOT fa.confirmed_fraud_flag) AS false_positive_count,
-    ROUND(AVG(CASE WHEN fa.confirmed_fraud_flag THEN 1.0 ELSE 0.0 END), 4) AS confirmed_fraud_rate,
+    -- confirmed_fraud_flag and resolution_status do not always agree in the source data,
+    -- so both are reported side by side and neither is used to overwrite the other.
+    COUNT(*) FILTER (WHERE fa.confirmed_fraud_flag) AS fraud_flag_count,
+    COUNT(*) FILTER (WHERE NOT fa.confirmed_fraud_flag) AS fraud_flag_zero_count,
+    ROUND(AVG(CASE WHEN fa.confirmed_fraud_flag THEN 1.0 ELSE 0.0 END), 4) AS fraud_flag_rate,
+    COUNT(*) FILTER (WHERE fa.resolution_status = 'Closed - Confirmed Fraud') AS closed_confirmed_status_count,
+    COUNT(*) FILTER (WHERE fa.resolution_status = 'Closed - False Positive') AS closed_false_positive_count,
+    COUNT(*) FILTER (WHERE fa.resolution_status NOT LIKE 'Closed - %') AS not_closed_count,
+    COUNT(*) FILTER (WHERE fa.resolution_status = 'Closed - Confirmed Fraud' AND NOT fa.confirmed_fraud_flag) AS status_flag_conflict_count,
     SUM(fa.estimated_loss_amount) AS estimated_loss_amount
 FROM banking.fact_fraud_alerts fa
 JOIN banking.dim_institutions i ON i.institution_id = fa.institution_id

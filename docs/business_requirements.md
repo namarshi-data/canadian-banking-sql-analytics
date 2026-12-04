@@ -8,7 +8,7 @@ Create a SQL analytics layer that allows a Canadian banking analytics team to an
 
 - Finance leadership: deposit balance, fee income, interest income, branch target attainment.
 - Risk management: customer risk segments, delinquency buckets, utilization risk, loan late payments.
-- Fraud operations: alert volume, confirmed fraud rate, estimated losses, false positives.
+- Fraud operations: alert volume, fraud-flag rate, closed-confirmed and closed-false-positive counts, estimated losses.
 - Branch operations: SLA performance, service request pressure, new account targets.
 - Marketing: campaign conversion, channel performance, estimated revenue, targeted vs control comparison.
 - BI/reporting: reusable views, documentation, and quality checks.
@@ -24,7 +24,8 @@ Create a SQL analytics layer that allows a Canadian banking analytics team to an
 | Loan origination target attainment | Actual originations divided by monthly target |
 | New account target attainment | New accounts opened divided by branch target |
 | SLA breach rate | Share of service requests missing target resolution time |
-| Confirmed fraud rate | Confirmed fraud alerts divided by total alerts |
+| Fraud-flag rate | Alerts with `confirmed_fraud_flag = TRUE` divided by total alerts |
+| Closed-confirmed status rate | Alerts with `resolution_status = 'Closed - Confirmed Fraud'` divided by total alerts; reported alongside the fraud-flag rate because the two fields disagree for 180 alerts |
 | Conversion rate | Campaign conversions divided by contacts |
 | Delinquency bucket | Late payment severity based on days late |
 

@@ -278,9 +278,9 @@ Rows: **1,800**
 | `alert_date` | `object` | Alert date. |
 | `alert_type` | `object` | Alert type. |
 | `severity` | `object` | Severity. |
-| `confirmed_fraud_flag` | `bool` | Boolean flag indicating whether a fraud alert was confirmed. |
+| `confirmed_fraud_flag` | `bool` | Fraud flag. Estimated loss is positive only when this is TRUE. Disagrees with `resolution_status` for 180 alerts closed as confirmed fraud; see the fraud status exception in the README. |
 | `estimated_loss_amount` | `float64` | Estimated loss amount. |
-| `resolution_status` | `object` | Resolution status. |
+| `resolution_status` | `object` | Resolution status: Closed - Confirmed Fraud, Closed - False Positive, Under Review, Customer Contacted or Account Frozen. |
 
 ## `fact_fx_rates`
 

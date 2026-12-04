@@ -13,21 +13,27 @@ Results from the reporting views after a clean build. All data is synthetic, so 
 
 Source: `mart.v_branch_target_attainment` (Case 03).
 
-### 2. Most fraud alerts are false positives
+### 2. The fraud flag and the resolution status disagree
 
-| Alert type | Alerts | Confirmed | False positives | Confirmation rate | Estimated loss |
-|---|---:|---:|---:|---:|---:|
-| Velocity Spike | 419 | 73 | 346 | 17.4% | $27.2K |
-| Card Not Present | 398 | 59 | 339 | 14.8% | $20.9K |
-| Geo Mismatch | 275 | 38 | 237 | 13.8% | $13.7K |
-| Unusual Amount | 318 | 52 | 266 | 16.4% | $13.7K |
-| High Risk Merchant | 255 | 42 | 213 | 16.5% | $10.8K |
-| Known Compromise | 135 | 13 | 122 | 9.6% | $4.6K |
-| **Total** | **1,800** | **277** | **1,523** | **15.4%** | **$90.8K** |
+Each alert records its outcome twice, in `confirmed_fraud_flag` and in `resolution_status`, and the two fields don't always agree. The reporting view shows both side by side and keeps the source values; neither field overwrites the other.
 
-Velocity Spike carries both the most confirmed loss and the most false positives, so it is the first rule to tune. Known Compromise has the lowest confirmation rate.
+| Alert type | Alerts | Fraud flag = 1 | Fraud-flag rate | Closed – Confirmed Fraud | Closed – False Positive | Not closed | Closed-confirmed with flag = 0 | Estimated loss |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Velocity Spike | 419 | 73 | 17.4% | 66 | 199 | 154 | 30 | $27.2K |
+| Card Not Present | 398 | 59 | 14.8% | 89 | 183 | 126 | 46 | $20.9K |
+| Geo Mismatch | 275 | 38 | 13.8% | 49 | 137 | 89 | 28 | $13.7K |
+| Unusual Amount | 318 | 52 | 16.4% | 53 | 155 | 110 | 31 | $13.6K |
+| High Risk Merchant | 255 | 42 | 16.5% | 45 | 123 | 87 | 27 | $10.8K |
+| Known Compromise | 135 | 13 | 9.6% | 23 | 62 | 50 | 18 | $4.6K |
+| **Total** | **1,800** | **277** | **15.4%** | **325** | **859** | **616** | **180** | **$90.8K** |
 
-Source: `mart.v_fraud_operations` (Case 07).
+- **Two rates, not one.** The fraud-flag rate is 277 of 1,800 (15.4%). The closed-confirmed status rate is 325 of 1,800 (18.1%).
+- **False positives are fewer than the flag implies.** Only 859 alerts are explicitly closed as false positives. The other 664 alerts with flag = 0 are either not closed yet (484: Under Review, Customer Contacted or Account Frozen) or closed as confirmed fraud (180).
+- **Consistency exception: 180 alerts.** These are closed as confirmed fraud but carry flag = 0 and $0 estimated loss. Estimated loss is positive only when the flag is 1, so either the status is wrong or the flag and loss weren't updated at closure. If they are real fraud, flagged loss is understated. They're reported as an unresolved exception (`fraud_closed_confirmed_without_fraud_flag`).
+- **Needs a documented interpretation: 132 alerts.** These carry flag = 1 but are still in Customer Contacted (60) or Account Frozen (72) status. They may be confirmed fraud awaiting closure, so they're monitored, not reclassified (`fraud_flag_on_alerts_not_closed`).
+- **The fields rank alert types differently.** By flag, Velocity Spike leads (73 alerts, $27.2K estimated loss). By status, Card Not Present leads (89 closed as confirmed, 22.4%). The choice of which rule to tune first should wait until the fields are reconciled.
+
+Source: `mart.v_fraud_operations` (Case 07) and the fraud checks in `sql/04_data_quality_tests.sql`.
 
 ### 3. Risk segments don't rank-order delinquency
 
@@ -77,12 +83,13 @@ Source: `mart.v_service_sla` (Case 09).
 
 - 22 of 22 tables reconcile to their source row counts, and 9 of 9 assertion checks pass.
 - Three transactions are dated outside the 2023–2025 calendar (November 2021, March 2022 and January 2026). They are kept, `dim_date` is extended for them, and a Review check flags them for confirmation with the source system.
+- 180 fraud alerts are closed as confirmed fraud but carry fraud flag = 0. Source values are kept, and a Review check reports them as an unresolved consistency exception; a Monitor check tracks 132 flag-positive alerts that aren't closed yet.
 - Service SLA breach flags are recalculated from `resolution_hours > sla_target_hours`, leaving zero flag mismatches.
 - Eight customers have no postal code; this is monitored as a Review item, not treated as a critical failure.
 
 ## Recommended actions
 
 1. Recalibrate branch targets and risk segments first, because both currently flag problems that come from how they are defined.
-2. Tune the Velocity Spike fraud rule to cut false positives while keeping confirmed-fraud capture.
+2. Reconcile the fraud flag with resolution status, starting with the 180 conflicting alerts, before choosing which alert rule to tune.
 3. Add SLA monitoring for routine Mobile App and Online Banking requests.
 4. Use `mart.mv_high_risk_customer_snapshot` for manual risk review queues once the segments are recalibrated.

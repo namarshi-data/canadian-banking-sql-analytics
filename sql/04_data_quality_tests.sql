@@ -108,6 +108,36 @@ WITH checks AS (
 
     UNION ALL
     SELECT
+        'fraud_closed_confirmed_without_fraud_flag',
+        'Review',
+        'Alerts closed as confirmed fraud should carry confirmed_fraud_flag = TRUE. Source values are kept and the conflict is reported as an unresolved consistency exception.',
+        COUNT(*)
+    FROM banking.fact_fraud_alerts
+    WHERE resolution_status = 'Closed - Confirmed Fraud'
+      AND confirmed_fraud_flag = FALSE
+
+    UNION ALL
+    SELECT
+        'fraud_closed_false_positive_with_fraud_flag',
+        'Review',
+        'Alerts closed as false positives should carry confirmed_fraud_flag = FALSE.',
+        COUNT(*)
+    FROM banking.fact_fraud_alerts
+    WHERE resolution_status = 'Closed - False Positive'
+      AND confirmed_fraud_flag = TRUE
+
+    UNION ALL
+    SELECT
+        'fraud_flag_on_alerts_not_closed',
+        'Monitor',
+        'Flag-positive alerts in Customer Contacted or Account Frozen status may be confirmed fraud awaiting closure. They need a documented interpretation, not automatic reclassification.',
+        COUNT(*)
+    FROM banking.fact_fraud_alerts
+    WHERE confirmed_fraud_flag = TRUE
+      AND resolution_status NOT LIKE 'Closed - %'
+
+    UNION ALL
+    SELECT
         'campaign_click_without_open',
         'Review',
         'A click without an open can be caused by tracking limitations and should be reviewed.',
@@ -223,3 +253,27 @@ SELECT
 FROM banking.fact_service_requests
 WHERE sla_breached_flag IS DISTINCT FROM (resolution_hours > sla_target_hours)
 ORDER BY service_request_id;
+
+-- Fraud outcome fields compared: resolution_status against confirmed_fraud_flag.
+SELECT
+    resolution_status,
+    COUNT(*) FILTER (WHERE confirmed_fraud_flag = FALSE) AS fraud_flag_false,
+    COUNT(*) FILTER (WHERE confirmed_fraud_flag = TRUE) AS fraud_flag_true,
+    COUNT(*) AS alert_count
+FROM banking.fact_fraud_alerts
+GROUP BY ROLLUP (resolution_status)
+ORDER BY (resolution_status IS NULL), resolution_status;
+
+-- Detailed exception extract: alerts closed as confirmed fraud with fraud flag = FALSE.
+SELECT
+    fraud_alert_id,
+    alert_date,
+    alert_type,
+    severity,
+    resolution_status,
+    confirmed_fraud_flag,
+    estimated_loss_amount
+FROM banking.fact_fraud_alerts
+WHERE resolution_status = 'Closed - Confirmed Fraud'
+  AND confirmed_fraud_flag = FALSE
+ORDER BY alert_date, fraud_alert_id;

@@ -122,21 +122,23 @@ GROUP BY due_month, institution_code, risk_segment, delinquency_bucket
 ORDER BY due_month DESC, unpaid_gap DESC
 LIMIT 60;
 
--- Case 07: Fraud alert false-positive pressure and confirmed loss.
+-- Case 07: Fraud alert outcomes by alert type, reported two ways.
+-- The fraud flag and the resolution status disagree for some alerts, so the
+-- flag-based rate and the status-based counts are shown side by side.
 SELECT
-    alert_month,
-    institution_code,
     alert_type,
-    severity,
     SUM(alert_count) AS alert_count,
-    SUM(confirmed_fraud_count) AS confirmed_fraud_count,
-    SUM(false_positive_count) AS false_positive_count,
-    ROUND(SUM(confirmed_fraud_count)::numeric / NULLIF(SUM(alert_count), 0), 4) AS confirmed_rate,
+    SUM(fraud_flag_count) AS fraud_flag_count,
+    ROUND(SUM(fraud_flag_count)::numeric / NULLIF(SUM(alert_count), 0), 4) AS fraud_flag_rate,
+    SUM(closed_confirmed_status_count) AS closed_confirmed_status_count,
+    ROUND(SUM(closed_confirmed_status_count)::numeric / NULLIF(SUM(alert_count), 0), 4) AS closed_confirmed_status_rate,
+    SUM(closed_false_positive_count) AS closed_false_positive_count,
+    SUM(not_closed_count) AS not_closed_count,
+    SUM(status_flag_conflict_count) AS status_flag_conflict_count,
     SUM(estimated_loss_amount) AS estimated_loss_amount
 FROM mart.v_fraud_operations
-GROUP BY alert_month, institution_code, alert_type, severity
-ORDER BY alert_month DESC, estimated_loss_amount DESC, alert_count DESC
-LIMIT 50;
+GROUP BY ROLLUP (alert_type)
+ORDER BY (alert_type IS NULL), estimated_loss_amount DESC;
 
 -- Case 08: Campaign conversion and estimated ROI by campaign and test group.
 SELECT
