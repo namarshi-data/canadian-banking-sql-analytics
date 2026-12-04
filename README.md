@@ -9,7 +9,7 @@
 
 > All data is synthetic: 514,632 generated records across 22 CSV tables. The project contains no real customer records or confidential bank data, and its outputs are demonstrations, not findings about actual Canadian banks.
 
-**[One-page case study](docs/case_study.md):** 180 of 325 alerts closed as confirmed fraud (55%) had no fraud flag.
+**[One-page case study](docs/case_study.pdf):** 180 of 325 alerts closed as confirmed fraud (55%) had no fraud flag.
 
 ---
 
@@ -31,7 +31,7 @@ I built the schema, loading workflow, reporting views, case studies and validati
 > Results from the reporting views on the synthetic data (2023-2025; branch targets cover 2024-2025). They show what the reporting layer surfaces, not facts about real banks. More detail in [`reports/executive_insights.md`](reports/executive_insights.md).
 
 1. **Branch targets look miscalibrated, not 226 failing branches.** In December 2025, every one of the 226 branches missed its deposit, lending and new-account targets. Across 2024-2025, the median branch reached only 9% of its deposit target and 3% of its new-account target. A gap that uniform points to how the targets were set, so I flagged the targets for review before ranking branches. On service levels, 55 branches (24%) missed their SLA target.
-2. **The two fraud outcome fields disagree, so rule tuning has to wait.** 277 of 1,800 alerts (15.4%) carry the fraud flag, but 325 (18.1%) are closed as confirmed fraud. 180 alerts are closed as confirmed fraud with the flag set to 0, and only 859 are explicitly closed as false positives. The fields even rank alert types differently: Velocity Spike leads by flag (73 alerts, $27.2K estimated loss), Card Not Present by status (89). I kept the source values and report the 180 as a consistency exception. See the [one-page case study](docs/case_study.md).
+2. **The two fraud outcome fields disagree, so rule tuning has to wait.** 277 of 1,800 alerts (15.4%) carry the fraud flag, but 325 (18.1%) are closed as confirmed fraud. 180 alerts are closed as confirmed fraud with the flag set to 0, and only 859 are explicitly closed as false positives. The fields even rank alert types differently: Velocity Spike leads by flag (73 alerts, $27.2K estimated loss), Card Not Present by status (89). I kept the source values and report the 180 as a consistency exception. See the [one-page case study](docs/case_study.pdf).
 3. **The risk segments don't rank-order delinquency.** Customers in the "High" risk segment were no more delinquent than "Low" (5.4% vs 5.8% of payments 30+ days late), so the segmentation needs recalibration before it drives review queues. New and thin-file customers had the highest 30+ day rate, 7.5%, about 1.3 times the 5.7% average.
 4. **One in three service requests breaches SLA (32.9%).** Medium-priority Mobile App requests were worst at 36.1% (696 requests), while urgent phone requests were best at 22.6%. Urgent work gets triaged; routine digital requests wait longest.
 
